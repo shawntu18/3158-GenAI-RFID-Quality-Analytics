@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+
+# Ignore raw CSVs but keep the cleaned/compressed outputs under data/
+data/*.csv
+!data/factory_data_clean.csv
+!data/factory_data_compressed.csv
+

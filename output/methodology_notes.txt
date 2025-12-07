@@ -1,0 +1,32 @@
+Methodology Notes
+
+1. Data Cleansing Logic
+   - Grouping Strategy: 
+     The script (`clean_rfid_data.py` / `data_cleaning.py`) groups data by `['BatchMainID', 'UserID', 'Location', 'ProcCode']`. 
+     While the primary goal is to track a Batch at a Location, including UserID and ProcCode ensures that if multiple workers or processes handle the same batch at the same location, those distinct events are preserved.
+   - Deduplication (Keep Last):
+     We used `keep='last'` after sorting by Time. This approach was chosen over standard deduplication (which might keep the first or random instance) because in RFID/manufacturing data, the final scan often represents the completed state or the most accurate timestamp for when the item left that station.
+   - Time Stamps:
+     The 'Time' column was converted to datetime objects (`pd.to_datetime`) and used to sort the entire dataset chronologically (`df.sort_values(by='Time')`) prior to deduplication. This ensures that the "last" record is genuinely the latest temporal event.
+
+2. KPI Definition
+   - Defect_Count: 
+     Calculated as `Quantity - Good Number`. This represents the absolute number of defective items in a batch.
+   - Defect_Rate: 
+     Calculated as `Defect_Count / Quantity` (where Quantity > 0). This normalizes the defects relative to the batch size.
+   - Is_High_Defect (Target Variable):
+     Defined as a binary variable where `1` indicates a `Defect_Rate > 0.05` (5%) and `0` otherwise. This threshold was chosen to identify significantly problematic batches rather than minor fluctuations.
+
+3. Modeling Strategy
+   - Model Used: DecisionTreeClassifier (from `sklearn.tree`).
+   - Key Hyperparameters:
+     - `max_depth=4`: This setting was chosen to limit the tree's complexity, preventing overfitting and ensuring the resulting model remains interpretable (explainable) for stakeholders. A depth of 4 allows for capturing interactions (e.g., Machine + Process) without creating an unreadable "spaghetti" tree.
+   - Feature Encoding:
+     - One-Hot Encoding (`pd.get_dummies`) was applied to categorical features (`UserID`, `Location`, `ProcCode`). This transforms categorical text data into a numerical format (0/1) required by the Decision Tree algorithm.
+
+4. Files Generated
+   - `factory_data_compressed.csv` / `factory_data_clean.csv`: The cleaned and deduplicated dataset used for analysis.
+   - `heatmap_machine_process.png`: A heatmap visualization showing the Mean Defect Rate for every combination of Location (Machine) and Process Code. Darker red indicates higher defect rates.
+   - `viz_combination_tree.png`: A visualization of the Decision Tree (max_depth=4) trained to predict `Is_High_Defect`. It visually displays the decision rules (e.g., "IF Location is M01...") used to classify batches.
+   - `viz_location_defects.png`: Bar chart of Top 10 Locations by Defect Rate.
+   - `viz_process_defects.png`: Bar chart of Top 10 Processes by Defect Rate.
